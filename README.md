@@ -143,18 +143,25 @@ Cric-analytics/
 │   └── settings.json
 │
 ├── Backend/
-│   ├── cricklm/
-│   │   ├── checkpoints/
-│   │   ├── data/
-│   │   ├── logs/
-│   │   ├── __init__.py
-│   │   ├── dataset.py
-│   │   ├── inference.py
-│   │   ├── model.py
-│   │   ├── pose_landmarker_full.task
-│   │   └── tokenizer.py
+│   ├── models/
+│   │   └── pose_landmarker_full.task
+│   ├── tests/
+│   │   ├── assets/
+│   │   │   ├── Dhoni test 2.jpg
+│   │   │   ├── Dhoni_test.jpg
+│   │   │   └── virat_test.jpg
+│   │   ├── conftest.py
+│   │   ├── test_analysis.py
+│   │   ├── test_angles.py
+│   │   ├── test_image_validation.py
+│   │   └── test_pose_detection.py
+│   ├── analysis_engine.py
+│   ├── geometry.py
+│   ├── images.py
 │   ├── main.py
+│   ├── pose.py
 │   ├── pyrightconfig.json
+│   ├── requirements-dev.txt
 │   └── requirements.txt
 │
 └── Frontend/
@@ -166,7 +173,8 @@ Cric-analytics/
     ├── .gitignore
     ├── index.html
     ├── package-lock.json
-    └── package.json
+    ├── package.json
+    └── vite.config.js
 ```
 
 ---

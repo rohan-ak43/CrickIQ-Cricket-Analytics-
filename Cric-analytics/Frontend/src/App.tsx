@@ -17,18 +17,22 @@ interface Weakness { title: string; detail: string; severity: string; joint: str
 interface Zone { delivery: string; reason: string; risk: string }
 interface Drill { name: string; description: string; duration: string; targets: string }
 interface Analysis {
-    summary: string; player_type: string; overall_score: number;
+    summary: string; player_type: string; overall_score: number | null;
     scores: Record<string, number>; weaknesses: Weakness[];
     vulnerable_zones: Zone[]; drills: Drill[]; strengths: string[];
     pro_comparison: string; model?: string;
     player_mismatch?: boolean;
     detected_as?: string;
-    mismatch_confidence?: number;
+    mismatch_confidence?: number | null;
+    mismatch_warning?: string | null;
 }
 interface ApiResult {
     success: boolean; elapsed_seconds: number;
     annotated_image: string;
-    features: { joint_angles: Record<string, number | null>; body_metrics: Record<string, number> };
+    features: { joint_angles: Record<string, number | null>; body_metrics: Record<string, number | null> };
+    selected_player_type?: string;
+    detected_posture?: string;
+    warning?: string | null;
     analysis: Analysis;
 }
 
@@ -770,7 +774,7 @@ function ResultPanel({ result }: { result: ApiResult }) {
                     <div>
                         <div style={{ fontSize: 10, color: G, letterSpacing: 1.5, marginBottom: 4 }}>OVERALL SCORE</div>
                         <div className="bb" style={{ fontSize: 58, color: G, letterSpacing: 1, lineHeight: 1 }}>
-                            {analysis.overall_score}
+                            {analysis.overall_score ?? "N/A"}
                         </div>
                         <div style={{ fontSize: 11, color: "rgba(255,255,255,.35)", marginTop: 4 }}>
                             {analysis.player_type?.toUpperCase()} · {analysis.model || "CrickLM"}
@@ -981,7 +985,7 @@ function ResultPanel({ result }: { result: ApiResult }) {
                                             <span style={{ fontSize: 12, color: "rgba(255,255,255,.4)" }}>
                                                 {k.replace(/_/g, " ")}</span>
                                             <span style={{ fontSize: 12, fontWeight: 500 }}>
-                                                {typeof v === "number" ? v.toFixed(2) : v}</span>
+                                                {v === null || v === undefined ? "N/A" : typeof v === "number" ? v.toFixed(2) : v}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -1212,13 +1216,9 @@ function AnalysisApp({ onBack }: { onBack: () => void }) {
                             alignItems: "center", marginBottom: 20
                         }}>
                             <div>
-                                {session.result.analysis.player_mismatch ? (
-                                    <h2 style={{ fontSize: 20, fontWeight: 600, color: "#fb923c" }}>Wrong player type</h2>
-                                ) : (
-                                    <h2 style={{ fontSize: 20, fontWeight: 600 }}>Analysis complete</h2>
-                                )}
+                                <h2 style={{ fontSize: 20, fontWeight: 600 }}>Analysis complete</h2>
                                 <p style={{ fontSize: 12, color: "rgba(255,255,255,.38)", marginTop: 2 }}>
-                                    {session.result.elapsed_seconds}s · {session.result.analysis.player_type} · CrickLM local model
+                                    {session.result.elapsed_seconds}s · {session.result.analysis.player_type} · {session.result.analysis.model || "rule-based-v1"}
                                 </p>
                             </div>
                             {/* "New analysis" atomically resets the entire session,
@@ -1227,22 +1227,22 @@ function AnalysisApp({ onBack }: { onBack: () => void }) {
                                 ← New analysis
                             </Btn>
                         </div>
-                        {session.result.analysis.player_mismatch ? (
-                            <PlayerMismatchCard
-                                detectedAs={session.result.analysis.detected_as || "batsman"}
-                                requestedType={session.result.analysis.player_type}
-                                confidence={session.result.analysis.mismatch_confidence || 0.7}
-                                annotatedImage={session.result.annotated_image}
-                                onReset={startNewAnalysis}
-                                onSwitchType={(t) => {
-                                    // Switch type and reset — the new session starts
-                                    // with the corrected playerType pre-selected
-                                    setSession({ ...FRESH_SESSION, playerType: t });
-                                }}
-                            />
-                        ) : (
-                            <ResultPanel result={session.result} />
+                        {(session.result.warning || session.result.analysis.mismatch_warning || session.result.analysis.player_mismatch) && (
+                            <div style={{
+                                padding: "14px 18px", marginBottom: 16,
+                                background: "rgba(251,146,60,0.08)",
+                                border: "1px solid rgba(251,146,60,0.35)",
+                                borderRadius: 12, display: "flex", gap: 12, alignItems: "flex-start"
+                            }}>
+                                <span style={{ fontSize: 16, flexShrink: 0, color: "#fb923c" }}>⚠</span>
+                                <div style={{ fontSize: 13, color: "rgba(255,255,255,.78)", lineHeight: 1.6 }}>
+                                    <strong style={{ color: "#fb923c" }}>Posture mismatch warning: </strong>
+                                    {session.result.warning || session.result.analysis.mismatch_warning ||
+                                        `Detected posture (${session.result.analysis.detected_as || "unclear"}) may differ from selected player type (${session.result.analysis.player_type}).`}
+                                </div>
+                            </div>
                         )}
+                        <ResultPanel result={session.result} />
                     </div>
                 )}
             </div>
