@@ -1,28 +1,10 @@
-# ──────────────────────────────────────────────────────────────
-# CrickIQ Backend — Python Dependencies
-# ──────────────────────────────────────────────────────────────
-# Install with:
-#   pip install -r requirements.txt
-#
-# Python version: 3.10+ recommended (tested on 3.12)
-# ──────────────────────────────────────────────────────────────
-
-# ── Web framework ──────────────────────────────────────────────
-fastapi>=0.115.0           # REST API server
-uvicorn>=0.30.0            # ASGI server to run FastAPI
-python-multipart>=0.0.9    # Required for file uploads (UploadFile)
-
-# ── Computer vision ────────────────────────────────────────────
-opencv-python-headless==4.13.0.92   # Image processing + skeleton overlay
-                                    # headless = no GUI deps (safe for servers)
-mediapipe==0.10.33                  # Pose landmarker (Tasks API)
-Pillow==12.1.1                      # Image decoding (PIL.Image.open)
-
-# ── Deep learning (CrickLM transformer) ───────────────────────
-torch==2.12.1              # PyTorch — model training + inference
-                           # For GPU support, install separately:
-                           #   pip install torch --index-url https://download.pytorch.org/whl/cu121
-numpy==2.4.4               # Array operations (used by OpenCV + PyTorch)
-
-# ── Training utilities ─────────────────────────────────────────
-tqdm==4.68.3               # Progress bars during training loop
+# Python 3.12+ (tested on Python 3.13)
+fastapi==0.135.1
+starlette==1.0.0
+uvicorn==0.41.0
+python-multipart==0.0.22
+mediapipe==0.10.33
+# mediapipe depends on the contrib build; do not also install opencv-python(-headless)
+opencv-contrib-python==4.12.0.88
+numpy==2.2.6
+pillow==12.1.1
