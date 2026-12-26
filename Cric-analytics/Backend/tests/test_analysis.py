@@ -1,7 +1,20 @@
+#Cric-analytics/Backend/tests/test_analysis.py
+
 import pytest
 import analysis_engine as ae
 from conftest import BATTER, BOWLER, features_for
+from analysis_engine import has_bowling_arm
 
+def test_low_single_wrist_is_not_bowling():
+    features = {
+        "keypoints_px": {
+            "left_shoulder": (100, 100),
+            "right_shoulder": (140, 100),
+            "left_wrist": (110, 220),
+        },
+        "wrist_separation_torso": None,
+    }
+    assert not has_bowling_arm(features)
 
 def test_front_facing_batter():
     f = features_for(BATTER)

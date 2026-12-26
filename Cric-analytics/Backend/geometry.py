@@ -1,3 +1,5 @@
+#Cric-analytics/Backend/geometry.py
+
 """Pure geometry. Image coordinates: x grows right, y grows DOWN."""
 import math
 from typing import Optional

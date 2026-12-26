@@ -1,3 +1,5 @@
+#Cric-analytics/Backend/main.py
+
 """CrickIQ API."""
 import base64
 import logging
@@ -97,6 +99,13 @@ def analyze(file: UploadFile = File(...), player_type: str = Form("batsman")):
     try:
         img = decode_image(file.file.read(MAX_BYTES + 1), file.filename, file.content_type)
         features = pose.extract_pose(img)
+        if selected == "bowler" and not analysis_engine.has_bowling_arm(features):
+            return error(
+                422,
+                "NOT_BOWLING_POSE",
+                "No bowling arm action found. Upload a delivery-stride photo, "
+                "or switch to Batsman if this is a batting photo.",
+            )
         posture = analysis_engine.detect_posture(features)
         analysis = analysis_engine.analyze(features, selected)
         ok, buf = cv2.imencode(
