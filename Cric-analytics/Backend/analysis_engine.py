@@ -1,3 +1,5 @@
+#Cric-analytics/Backend/analysis_engine.py
+
 """Rule-based cricket analysis of a single photo.
 
 The thresholds are coaching heuristics chosen for this project, not validated
@@ -41,6 +43,17 @@ def detect_posture(features: dict) -> str:
     ):
         return "batting_like"
     return "unclear"
+
+def has_bowling_arm(features: dict) -> bool:
+    """True if a wrist is above its shoulder and the hands aren't together."""
+    pts = features["keypoints_px"]
+    gap = features.get("wrist_separation_torso")
+    if gap is not None and gap <= _HANDS_TOGETHER:
+        return False
+    return any(
+        f"{s}_wrist" in pts and pts[f"{s}_wrist"][1] < pts[f"{s}_shoulder"][1]
+        for s in ("left", "right")
+    )
 
 
 def mismatch_warning(selected: str, posture: str) -> Optional[str]:
@@ -104,7 +117,7 @@ class _Report:
 
     @property
     def overall_score(self) -> Optional[int]:
-        if self.total == 0:
+        if self.total < 2:
             return None
         return round(100 * self.passed / self.total)
 
