@@ -1,3 +1,10 @@
+# Python
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# Virtual environments
 .venv/
+
+# ML datasets
+/Cric-analytics/ML/Data/
