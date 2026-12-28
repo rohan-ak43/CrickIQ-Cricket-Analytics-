@@ -172,6 +172,49 @@ cd Backend
 pip install -r requirements.txt
 uvicorn main:app --reload
 ```
+Cric-analytics/
+├── .vscode/
+│   ├── launch.json
+│   └── settings.json
+│
+├── Backend/
+│   ├── models/
+│   │   └── pose_landmarker_full.task
+│   ├── tests/
+│   │   ├── assets/
+│   │   │   ├── Dhoni test 2.jpg
+│   │   │   ├── Dhoni_test.jpg
+│   │   │   └── virat_test.jpg
+│   │   ├── conftest.py
+│   │   ├── test_analysis.py
+│   │   ├── test_angles.py
+│   │   ├── test_image_validation.py
+│   │   └── test_pose_detection.py
+│   ├── analysis_engine.py
+│   ├── geometry.py
+│   ├── images.py
+│   ├── main.py
+│   ├── pose.py
+│   ├── pyrightconfig.json
+│   ├── requirements-dev.txt
+│   └── requirements.txt
+│
+└── Frontend/
+    ├── dist/
+    ├── node_modules/
+    ├── src/
+    │   ├── App.tsx
+    │   └── main.tsx
+    ├── .gitignore
+    ├── index.html
+    ├── package-lock.json
+    ├── package.json
+    └── vite.config.js
+```
+
+---
+
+## Getting Started
 
 CrickLM checkpoints are loaded automatically from `Backend/cricklm/checkpoints/` at startup. See `Backend/cricklm/` for training and inference scripts if you want to retrain on your own data.
 
