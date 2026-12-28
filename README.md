@@ -49,22 +49,6 @@ Built for three audiences:
 
 ---
 
-## CrickLM
-
-CrickLM is the custom language model at the core of the analysis pipeline, trained specifically to reason over cricket biomechanics data rather than adapted from a general-purpose model.
-
-```
-Backend/cricklm/
-├── model.py          model architecture
-├── dataset.py         training data pipeline
-├── tokenizer.py       domain-specific tokenizer for pose/biomechanics tokens
-├── inference.py        inference-time loading and generation
-├── checkpoints/        trained model weights
-├── data/               training and evaluation data
-└── logs/               training run logs
-```
-
-Training a domain-specific model rather than prompting a general one means the model's outputs are shaped entirely by cricket biomechanics data — joint angle ranges, swing mechanics, release points — instead of general-purpose priors. It also means inference runs locally without a dependency on a third-party API.
 
 ---
 
