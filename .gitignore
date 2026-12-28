@@ -1,3 +1,10 @@
+# Python cache
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# Virtual environments
 .venv/
+
+# ML datasets
+/ML/Data/
