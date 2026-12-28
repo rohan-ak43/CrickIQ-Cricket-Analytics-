@@ -1,4 +1,4 @@
-# Python cache
+# Python
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -7,4 +7,4 @@ __pycache__/
 .venv/
 
 # ML datasets
-/ML/Data/
+/Cric-analytics/ML/Data/
