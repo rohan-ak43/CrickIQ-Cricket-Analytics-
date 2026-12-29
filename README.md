@@ -1,6 +1,6 @@
 # CrickIQ — AI-Powered Cricket Analytics Platform
 
-CrickIQ is a computer vision and language model system that analyzes batting and bowling technique from a single uploaded video or image. It extracts body landmarks, computes biomechanical metrics, and feeds them into **CrickLM** — a custom-trained language model built specifically for this project — to generate a structured technical report: weaknesses, tactical vulnerabilities, and corrective drills.
+CrickIQ is a computer vision system that analyzes batting and bowling technique from a single uploaded image. It extracts body landmarks with MediaPipe, computes biomechanical metrics, and runs rule-based analysis of MediaPipe pose landmarks to generate a structured technical report: weaknesses, tactical vulnerabilities, and corrective drills.
 
 Most technique-analysis tools either stop at raw pose data with no interpretation, or hand an image to a general-purpose model with no biomechanical grounding. CrickIQ was built to avoid both: the numeric pose features are computed deterministically, and the interpretation layer is a model trained from scratch for exactly this domain rather than a general vision-language model repurposed for it.
 
@@ -25,7 +25,7 @@ Most technique-analysis tools either stop at raw pose data with no interpretatio
 
 ## Overview
 
-A player uploads a short clip or image of a batting shot or bowling action. The backend extracts pose landmarks frame by frame using MediaPipe, derives quantitative biomechanical features from them, and passes the structured data to CrickLM, an in-house model trained to reason over pose metrics and produce coaching-grade feedback.
+A player uploads an image of a batting shot or bowling action. The backend extracts pose landmarks using MediaPipe, derives quantitative biomechanical features from them, and passes the structured data to a rule-based analysis engine to produce coaching-grade feedback.
 
 Built for three audiences:
 
@@ -42,8 +42,8 @@ Built for three audiences:
 3. MediaPipe's pose landmarker (`pose_landmarker_full.task`) extracts 33 body landmarks per frame.
 4. A feature extraction layer computes derived metrics: joint angles, bat swing arc, release point, head position, knee bend, foot placement, and overall balance.
 5. A skeleton overlay is rendered on top of the original frame for visual reference.
-6. The structured pose metrics are tokenized and passed to CrickLM for inference.
-7. CrickLM returns a weakness report, tactical vulnerability zones, and corrective drills grounded in the specific metrics observed.
+6. The structured pose metrics are evaluated by rule-based analysis of MediaPipe pose landmarks.
+7. The engine returns a weakness report, tactical vulnerability zones, and corrective drills grounded in the specific metrics observed.
 8. FastAPI serves the structured response to the frontend.
 9. The full report can be exported as a PDF.
 
@@ -80,7 +80,7 @@ React, TypeScript, TailwindCSS, Framer Motion, GSAP, Lenis, Shadcn UI
 FastAPI, Python, OpenCV, MediaPipe, NumPy, Pydantic
 
 **AI Layer**
-CrickLM — a custom-trained language model for biomechanical analysis (see [CrickLM](#cricklm))
+Rule-based analysis of MediaPipe pose landmarks (see `Backend/analysis_engine.py`)
 
 **Database**
 SQLite (local/dev), Firebase (production)
@@ -105,7 +105,7 @@ Pose Estimation (MediaPipe — 33 landmarks)
 Feature Engine (joint angles, swing arc, release point, balance)
         │
         ▼
-CrickLM Inference (custom-trained model — tokenized pose data in, report out)
+Rule-Based Analysis (joint angles, tilt, balance → report out)
         │
         ▼
 Report Generation (weaknesses, drills, comparisons)
@@ -114,7 +114,7 @@ Report Generation (weaknesses, drills, comparisons)
 Frontend Visualization (dashboard, overlays, PDF export)
 ```
 
-Each stage is decoupled: the pose estimation and feature engine can be tested and improved independently of CrickLM, and CrickLM itself can be retrained or swapped without touching the CV pipeline.
+Each stage is decoupled: the pose estimation and feature engine can be tested and improved independently of the rule-based analysis engine.
 
 ---
 
@@ -216,7 +216,7 @@ Cric-analytics/
 
 ## Getting Started
 
-CrickLM checkpoints are loaded automatically from `Backend/cricklm/checkpoints/` at startup. See `Backend/cricklm/` for training and inference scripts if you want to retrain on your own data.
+The MediaPipe pose landmarker model is loaded automatically from `Backend/models/pose_landmarker_full.task` at startup.
 
 ### Frontend
 
@@ -242,8 +242,7 @@ npm run dev
 
 ## Design Decisions
 
-- **Why train CrickLM instead of calling a general-purpose vision-language API.** General models are fluent but not grounded in cricket-specific biomechanics — they'll describe what they see without necessarily knowing what a good backlift or a clean release point actually looks like in numeric terms. Training on structured pose data and biomechanics labels means the model's outputs are shaped by domain data rather than general priors, and inference doesn't depend on a third-party API or its rate limits.
-- **Why separate the feature engine from CrickLM.** Biomechanics metrics (joint angles, balance, release point) are useful on their own, independent of any model interpretation. Keeping them as a standalone module means the platform still produces measurable value even while CrickLM is being retrained or improved.
+- **Why separate the feature engine from the analysis engine.** Biomechanics metrics (joint angles, balance, release point) are useful on their own, independent of coaching rules. Keeping them as a standalone module means the platform still produces measurable value even as rules or models evolve.
 - **Why comparison mode uses distance metrics instead of a model call.** Euclidean distance and cosine similarity on joint-angle vectors are fast, deterministic, and explainable — important for a feature where users need to understand exactly why a gap score was assigned.
 
 ---
@@ -256,7 +255,7 @@ npm run dev
 - Automated shot classification
 - Bowling speed estimation from frame timing
 - Mobile app
-- Expanding CrickLM's training data with more professional reference footage
+- Expanding benchmark datasets with more professional reference footage
 
 ---
 

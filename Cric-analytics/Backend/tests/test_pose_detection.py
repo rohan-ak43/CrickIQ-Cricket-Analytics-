@@ -15,16 +15,28 @@ def post(client, data=None, player="batsman"):
 
 
 @pytest.mark.parametrize("points,player", [
-    (BATTER, "batsman"), (BOWLER, "batsman"), (BATTER, "bowler")
+    (BATTER, "batsman"), (BOWLER, "batsman"), (BOWLER, "bowler")
 ])
 def test_analyze_keeps_selection(client, fake_pose, points, player):
     fake_pose(points)
-    body = post(client, player=player).json()
+    r = post(client, player=player)
+    assert r.status_code == 200
+    body = r.json()
     assert body["success"] and body["selected_player_type"] == player
     assert body["analysis"]["player_type"] == player
     assert body["analysis"]["model"] == "rule-based-v1"
     assert body["analysis"]["pro_comparison"] == "Not available yet"
     assert body["annotated_image"].startswith("data:image/jpeg;base64,")
+
+
+def test_batter_as_bowler_returns_not_bowling_pose(client, fake_pose):
+    fake_pose(BATTER)
+    r = post(client, player="bowler")
+    assert r.status_code == 422
+    body = r.json()
+    assert body["success"] is False
+    assert body["error"] == "NOT_BOWLING_POSE"
+    assert body["detail"] == body["message"]
 
 
 def test_health(client):

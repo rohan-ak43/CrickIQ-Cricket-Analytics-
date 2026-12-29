@@ -317,7 +317,7 @@ function Pipeline() {
         { icon: "⬆", label: "Input layer", sub: "Video (.mp4/.mov) or Image (.jpg/.png) of batsman or bowler", color: "#ffffff" },
         { icon: "⚙", label: "Preprocessing & pose estimation", sub: "Frame extraction · MediaPipe keypoints · 33-point skeleton", color: "#e8e8ed" },
         { icon: "⬡", label: "Feature extraction engine", sub: "Joint angles · Foot balance · Stance width · Wrist height", color: "#d2d2d7" },
-        { icon: "✦", label: "CrickLM analysis", sub: "Local transformer (10M params, built from scratch) → weakness + vulnerability detection", color: "#86868b" },
+        { icon: "✦", label: "Rule-based biomechanics", sub: "Deterministic rule-based analysis of MediaPipe pose landmarks → weakness + vulnerability detection", color: "#86868b" },
         { icon: "↓", label: "Output layer", sub: "Weakness report · Annotated skeleton image · Drill plan · Score", color: "#6e6e73" },
     ];
     return (
@@ -367,7 +367,7 @@ function Features() {
         { icon: "02", t: "Batting Weakness Detection", d: "Identifies playing across the line, late footwork, head fall, and closed bat face." },
         { icon: "03", t: "Bowling Action Breakdown", d: "Front-on vs side-on, illegal action flags, release height & front knee analysis." },
         { icon: "04", t: "Vulnerability Prediction", d: "AI maps your weaknesses to the specific delivery most likely to dismiss you." },
-        { icon: "05", t: "CrickLM — Built from Scratch", d: "10M parameter transformer trained on cricket commentary & coaching text. No external API." },
+        { icon: "05", t: "Rule-Based Pose Analysis", d: "Deterministic coaching rules over 33 MediaPipe pose landmarks. Runs locally with no external API." },
         { icon: "06", t: "Session History", d: "Track biomechanical progress across sessions with a Firebase-backed coach dashboard." },
     ];
     return (
@@ -569,7 +569,7 @@ function Footer({ onProduct }: { onProduct: () => void }) {
                 ))}
             </div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,.18)" }}>
-                CrickLM (10M params, from scratch)
+                Rule-based analysis of MediaPipe pose landmarks
             </div>
         </footer>
     );
@@ -626,7 +626,7 @@ function UploadZone({ onFile, loading }: { onFile: (f: File) => void; loading: b
                         <circle cx="18" cy="18" r="14" fill="none" stroke={G} strokeWidth="3"
                             strokeDasharray="88" strokeDashoffset="66" strokeLinecap="round" />
                     </svg>
-                    <p style={{ color: G, fontSize: 14, fontWeight: 500 }}>CrickLM analyzing…</p>
+                    <p style={{ color: G, fontSize: 14, fontWeight: 500 }}>Analyzing pose…</p>
                     <p style={{ color: "rgba(255,255,255,.38)", fontSize: 12 }}>MediaPipe pose extraction + local transformer</p>
                 </div>
             ) : (
@@ -776,7 +776,7 @@ function ResultPanel({ result }: { result: ApiResult }) {
                             {analysis.overall_score ?? "N/A"}
                         </div>
                         <div style={{ fontSize: 11, color: "rgba(255,255,255,.35)", marginTop: 4 }}>
-                            {analysis.player_type?.toUpperCase()} · {analysis.model || "CrickLM"}
+                            {analysis.player_type?.toUpperCase()} · {analysis.model || "rule-based-v1"}
                         </div>
                     </div>
                     <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
@@ -1182,7 +1182,7 @@ function AnalysisApp({ onBack }: { onBack: () => void }) {
                                 {[
                                     ["01", "Skeleton overlay", "33-point MediaPipe pose mapped onto your image"],
                                     ["02", "Joint angles", "Elbow, knee, shoulder, hip angles measured precisely"],
-                                    ["03", "Weakness detection", "CrickLM identifies biomechanical flaws in your stance"],
+                                    ["03", "Weakness detection", "Rule-based analysis of MediaPipe pose landmarks flags stance flaws"],
                                     ["04", "Vulnerable zones", "Deliveries most likely to dismiss you based on your gaps"],
                                     ["05", "Drill plan", "3–4 targeted drills with duration and focus areas"],
                                 ].map(([icon, title, desc]) => (

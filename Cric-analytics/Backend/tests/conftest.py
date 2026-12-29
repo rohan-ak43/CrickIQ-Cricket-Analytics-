@@ -55,11 +55,12 @@ class FakeLandmarker:
         return SimpleNamespace(pose_landmarks=found, pose_world_landmarks=[])
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def client():
     from fastapi.testclient import TestClient
     import main
-    return TestClient(main.app)
+    with TestClient(main.app) as c:
+        yield c
 
 
 @pytest.fixture
