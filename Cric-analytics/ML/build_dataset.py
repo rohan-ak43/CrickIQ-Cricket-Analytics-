@@ -14,7 +14,7 @@ import numpy as np
 
 DATA = Path("data")
 MANIFEST = Path("manifest.csv")
-MODEL = "pose_landmarker_full.task"
+MODEL = "../Backend/models/pose_landmarker_full.task"
 SEQ_LEN = 30
 VIDEO_TYPES = {".mp4", ".avi", ".mov", ".mkv"}
 
