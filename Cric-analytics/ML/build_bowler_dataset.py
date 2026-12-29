@@ -11,7 +11,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-SEARCH = 60      # frames searched for the delivery
+SEARCH = 150     # frames searched for the delivery
 FRAMES = 16      # frames kept around the release
 MIN_SEEN = 8     # bowler must be detected in at least this many of them
 MIN_RAISE = 0.6  # wrist height above shoulders, in torso lengths
