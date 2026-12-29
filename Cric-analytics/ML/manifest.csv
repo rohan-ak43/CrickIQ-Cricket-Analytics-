@@ -484,7 +484,7 @@ data/fast_left/fast_left_0000403.avi,fast_left,g00481,1
 data/fast_left/fast_left_0000404.avi,fast_left,g00482,1
 data/fast_left/fast_left_0000405.avi,fast_left,g00483,1
 data/fast_right/fast_right_00000001.avi,fast_right,g00484,1
-data/fast_right/fast_right_00000002.avi,fast_right,g00485,1
+data/fast_right/fast_right_00000002.avi,fast_right,g00485,0
 data/fast_right/fast_right_00000003.avi,fast_right,g00486,1
 data/fast_right/fast_right_00000004.avi,fast_right,g00487,1
 data/fast_right/fast_right_00000005.avi,fast_right,g00488,1
@@ -1017,7 +1017,7 @@ data/leg_left/leg_left_00000003.mp4,leg_left,g01014,1
 data/leg_left/leg_left_00000004.mp4,leg_left,g01015,1
 data/leg_left/leg_left_00000005.mp4,leg_left,g01016,1
 data/leg_left/leg_left_00000006.mp4,leg_left,g01017,1
-data/leg_left/leg_left_00000007.mp4,leg_left,g01018,1
+data/leg_left/leg_left_00000007.mp4,leg_left,g01018,0
 data/leg_left/leg_left_00000008.mp4,leg_left,g01019,1
 data/leg_left/leg_left_00000009.mp4,leg_left,g01020,1
 data/leg_left/leg_left_0000001.mp4,leg_left,g01021,1

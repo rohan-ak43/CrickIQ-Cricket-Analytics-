@@ -276,8 +276,7 @@ function Hero({ scrollY, onCTA }: { scrollY: number; onCTA: () => void }) {
                 }}>
                     Upload your batting or bowling footage. Our on-device AI detects
                     biomechanical weaknesses, tactical vulnerabilities, and generates
-                    personalised drill plans, powered by CrickLM, a transformer
-                    model built from scratch.
+                    personalised drill plans.
                 </p>
                 <div style={{
                     display: "flex", gap: 12,
@@ -1981,10 +1980,10 @@ export default function App() {
     const navigateTo = (newView: "login" | "signup" | "landing" | "app") => {
         const urlMap = { login: "/login", signup: "/signup", landing: "/", app: "/product" };
         const currentIdx = window.history.state?.idx ?? 0;
-        
+
         window.history.replaceState({ view, scrollY: window.scrollY, idx: currentIdx }, "", window.location.pathname);
         window.history.pushState({ view: newView, scrollY: 0, idx: currentIdx + 1 }, "", urlMap[newView]);
-        
+
         setView(newView);
         window.scrollTo(0, 0);
     };
