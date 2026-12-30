@@ -6,13 +6,13 @@ from typing import Optional
 
 
 def joint_angle(a, b, c) -> Optional[float]:
-    """Angle ABC in degrees (0-180), or None if two points overlap."""
-    ba = (a[0] - b[0], a[1] - b[1])
-    bc = (c[0] - b[0], c[1] - b[1])
+    """Angle ABC in degrees (0-180), 2D or 3D. None if two points overlap."""
+    ba = [p - q for p, q in zip(a, b)]
+    bc = [p - q for p, q in zip(c, b)]
     mag = math.hypot(*ba) * math.hypot(*bc)
     if mag == 0:
         return None
-    cos = (ba[0] * bc[0] + ba[1] * bc[1]) / mag
+    cos = sum(p * q for p, q in zip(ba, bc)) / mag
     return math.degrees(math.acos(max(-1.0, min(1.0, cos))))
 
 

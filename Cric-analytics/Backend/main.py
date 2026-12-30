@@ -28,24 +28,14 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="CrickIQ API", version="2.1.0", lifespan=lifespan)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
 def error(status: int, code: str, message: str) -> JSONResponse:
     # "detail" is kept because the old API returned errors under that key.
     return JSONResponse(
         status_code=status,
-        content={
-            "success": False,
-            "error": code,
-            "message": message,
-            "detail": message,
-        },
+        content={"success": False, "error": code, "message": message, "detail": message},
     )
 
 
@@ -67,8 +57,7 @@ def _pose_down(_: Request, exc: pose.PoseUnavailable):
 @app.exception_handler(RequestValidationError)
 def _bad_request(_: Request, exc: RequestValidationError):
     for err in exc.errors():
-        loc = err.get("loc", ())
-        if "file" in loc:
+        if "file" in err.get("loc", ()):
             return error(400, "MISSING_FILE", "Please attach an image in the 'file' field.")
     return error(400, "VALIDATION_ERROR", "Invalid request parameters.")
 
@@ -90,11 +79,18 @@ def health():
 
 # Plain "def": FastAPI runs it in a thread pool, so inference does not block the server.
 @app.post("/analyze")
-def analyze(file: UploadFile = File(...), player_type: str = Form("batsman")):
+def analyze(
+    file: UploadFile = File(...),
+    player_type: str = Form("batsman"),
+    handedness: str = Form("right"),
+):
     start = time.time()
     selected = player_type.strip().lower()
     if selected not in ("batsman", "bowler"):
         return error(400, "INVALID_PLAYER_TYPE", "player_type must be 'batsman' or 'bowler'.")
+    hand = handedness.strip().lower()
+    if hand not in ("right", "left"):
+        return error(400, "INVALID_HANDEDNESS", "handedness must be 'right' or 'left'.")
 
     try:
         img = decode_image(file.file.read(MAX_BYTES + 1), file.filename, file.content_type)
@@ -107,7 +103,7 @@ def analyze(file: UploadFile = File(...), player_type: str = Form("batsman")):
                 "or switch to Batsman if this is a batting photo.",
             )
         posture = analysis_engine.detect_posture(features)
-        analysis = analysis_engine.analyze(features, selected)
+        analysis = analysis_engine.analyze(features, selected, hand)
         ok, buf = cv2.imencode(
             ".jpg", pose.draw_skeleton(img, features), [cv2.IMWRITE_JPEG_QUALITY, 88]
         )
@@ -128,6 +124,8 @@ def analyze(file: UploadFile = File(...), player_type: str = Form("batsman")):
             "body_metrics": features["body_metrics"],
         },
         "selected_player_type": selected,
+        "handedness": hand,
+        "unavailable_metrics": features["unavailable"],
         "detected_posture": posture,
         "warning": analysis["mismatch_warning"],
         "analysis": analysis,
