@@ -192,6 +192,10 @@ def build_features(lms, world, w: int, h: int) -> dict:
 
     return {
         "joint_angles_deg": angles,
+        "joint_angles_2d": {
+            name: joint_angle(pts[a], pts[b], pts[c]) if have(a, b, c) else None
+            for name, (a, b, c) in ANGLE_JOINTS.items()
+        },
         "body_metrics": metrics,
         "keypoints_px": pts,
         "unavailable": [k for k, v in {**angles, **metrics}.items() if v is None],
