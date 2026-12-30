@@ -11,6 +11,7 @@ import mediapipe as mp
 import numpy as np
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision as mp_vision
+from types import SimpleNamespace
 
 from geometry import joint_angle, line_tilt, torso_rotation, yaw_from_camera_plane
 
@@ -104,17 +105,31 @@ def choose_player(poses) -> int:
         return (max(xs) - min(xs)) * (max(ys) - min(ys)) / (1 + 2 * off)
     return max(range(len(poses)), key=lambda i: score(poses[i]))
 
+def _detect(img_bgr):
+    rgb = np.ascontiguousarray(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB))
+    with _lock:  # the landmarker is shared between request threads
+        return _get_landmarker().detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
+
 
 def extract_pose(img_bgr: np.ndarray) -> dict:
     h, w = img_bgr.shape[:2]
-    rgb = np.ascontiguousarray(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB))
-    with _lock:  # the landmarker is shared between request threads
-        result = _get_landmarker().detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
-    if not result.pose_landmarks:
+    result = _detect(img_bgr)
+    poses = result.pose_landmarks
+    if not poses:
+        # Retry with a border: some tightly framed players are only found this way.
+        px, py = w // 4, h // 4
+        result = _detect(cv2.copyMakeBorder(img_bgr, py, py, px, px, cv2.BORDER_CONSTANT))
+        poses = [  # convert back to the original photo's coordinates
+            [SimpleNamespace(x=(p.x * (w + 2 * px) - px) / w,
+                             y=(p.y * (h + 2 * py) - py) / h,
+                             visibility=p.visibility) for p in lms]
+            for lms in result.pose_landmarks
+        ]
+    if not poses:
         raise PoseNotDetected("No person was detected. Use a clear photo of one player.")
-    i = choose_player(result.pose_landmarks)
+    i = choose_player(poses)
     world = result.pose_world_landmarks[i] if result.pose_world_landmarks else None
-    return build_features(result.pose_landmarks[i], world, w, h)
+    return build_features(poses[i], world, w, h)
 
 
 def build_features(lms, world, w: int, h: int) -> dict:
