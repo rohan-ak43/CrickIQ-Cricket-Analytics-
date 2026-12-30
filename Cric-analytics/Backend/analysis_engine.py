@@ -20,7 +20,7 @@ _HANDS_TOGETHER = 0.45  # wrist gap as a fraction of torso length
 
 def detect_posture(features: dict) -> str:
     """'batting_like', 'bowling_like' or 'unclear'. Shoulder/hip angles are not used."""
-    pts, ang = features["keypoints_px"], features["joint_angles_deg"]
+    pts, ang = features["keypoints_px"], features["joint_angles_2d"]
     gap = features.get("wrist_separation_torso")
     if gap is None:
         return "unclear"
