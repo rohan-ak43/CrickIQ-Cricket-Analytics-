@@ -99,7 +99,7 @@ def test_unmeasured_checks_produce_null_score_not_invented():
     assert result["vulnerable_zones"] == []
     assert f["body_metrics"]["head_offset_torso_ratio"] is None
     assert f["body_metrics"]["stance_to_shoulder_ratio"] is None
-    assert f["body_metrics"]["wrist_height_normalized"] is None
+    assert f["body_metrics"]["wrist_height_torso_ratio"] is None
 
 
 def test_weaknesses_and_drills_are_structured_objects():

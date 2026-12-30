@@ -246,35 +246,43 @@ def analyze_batting(features: dict) -> _Report:
     return r
 
 
-def analyze_bowling(features: dict) -> _Report:
+def analyze_bowling(features: dict, handedness: str = "right") -> _Report:
     r, ang, pts = _Report(), features["joint_angles_deg"], features["keypoints_px"]
 
-    raised = [s for s in ("left", "right") if f"{s}_wrist" in pts]
-    if raised:
-        side = min(raised, key=lambda s: pts[f"{s}_wrist"][1])
-        elbow = ang.get(f"{side}_elbow")
-        if elbow is not None and pts[f"{side}_wrist"][1] < pts[f"{side}_shoulder"][1]:
-            r.check(
-                category="arm_extension",
-                observation=f"Raised ({side}) arm elbow: {elbow} degrees.",
-                good=elbow >= _ELBOW_EXTENDED,
-                praise=f"Raised ({side}) arm is close to straight ({elbow}°) in this frame.",
-                title=f"Raised ({side}) arm appears bent",
-                detail=(
-                    f"Raised ({side}) elbow measured {elbow}° (heuristic threshold {_ELBOW_EXTENDED}°). "
-                    "A single photo cannot judge ICC elbow-extension legality."
-                ),
-                severity="Med",
-                joint=f"{side}_elbow",
-                drill={
-                    "name": "High arm video check",
-                    "description": (
-                        "Review slow-motion video with a coach. A photo cannot judge a legal action."
-                    ),
-                    "duration": "Coach review session",
-                    "targets": "arm_height, release_point",
-                },
-            )
+    front = "left" if handedness == "right" else "right"
+    knee = ang.get(f"{front}_knee")
+    if knee is not None:
+        r.check(
+            category="front_knee",
+            observation=f"Front ({front}) knee: {knee} degrees.",
+            good=knee >= 150,
+            praise=f"Front knee looks fairly braced ({knee}°) in this frame.",
+            title="Front knee appears bent",
+            detail=f"Front ({front}) knee is {knee}° (heuristic 150°). Only meaningful around release.",
+            severity="Med",
+            joint=f"{front}_knee",
+            drill={"name": "Front leg video check",
+                   "description": "Review the front leg at release on video with a coach.",
+                   "duration": "Coach review session", "targets": "front_leg"},
+        )
+
+    side = handedness
+    elbow = ang.get(f"{side}_elbow")
+    if elbow is not None and f"{side}_wrist" in pts and pts[f"{side}_wrist"][1] < pts[f"{side}_shoulder"][1]:
+        r.check(
+            category="arm_extension",
+            observation=f"Raised ({side}) arm elbow: {elbow} degrees.",
+            good=elbow >= _ELBOW_EXTENDED,
+            praise=f"Raised ({side}) arm is close to straight ({elbow}°) in this frame.",
+            title=f"Raised ({side}) arm appears bent",
+            detail=(f"Raised ({side}) elbow measured {elbow}° (heuristic threshold {_ELBOW_EXTENDED}°). "
+                    "A single photo cannot judge ICC elbow-extension legality."),
+            severity="Med",
+            joint=f"{side}_elbow",
+            drill={"name": "High arm video check",
+                   "description": "Review slow-motion video with a coach. A photo cannot judge a legal action.",
+                   "duration": "Coach review session", "targets": "arm_height, release_point"},
+        )
 
     lean = features["body_metrics"].get("torso_lean_deg")
     if lean is not None:
@@ -284,36 +292,28 @@ def analyze_bowling(features: dict) -> _Report:
             good=abs(lean) <= 45,
             praise=f"Torso lean ({abs(lean)}°) looks controlled in this frame.",
             title="Heavy torso lean observed",
-            detail=(
-                f"Torso leans {abs(lean)}° from vertical (heuristic threshold 45°). "
-                "This is a posture observation, not a medical assessment."
-            ),
+            detail=(f"Torso leans {abs(lean)}° from vertical (heuristic threshold 45°). "
+                    "This is a posture observation, not a medical assessment."),
             severity="Med",
             joint="torso",
-            drill={
-                "name": "Alignment video review",
-                "description": (
-                    "Check on video with a coach whether side bend is affecting balance or control."
-                ),
-                "duration": "15 min review",
-                "targets": "alignment, balance",
-            },
+            drill={"name": "Alignment video review",
+                   "description": "Check on video with a coach whether side bend is affecting balance or control.",
+                   "duration": "15 min review", "targets": "alignment, balance"},
         )
-
     return r
 
 
-def analyze(features: dict, player_type: str) -> dict:
+def analyze(features: dict, player_type: str, handedness: str = "right") -> dict:
     posture = detect_posture(features)
     warning = mismatch_warning(player_type, posture)
-    report = {"batsman": analyze_batting, "bowler": analyze_bowling}[player_type](features)
+    report = (analyze_batting(features) if player_type == "batsman"
+              else analyze_bowling(features, handedness))
     word = "batting" if player_type == "batsman" else "bowling"
     return {
         "player_type": player_type,
-        "summary": (
-            f"{word.capitalize()} review: {len(report.strengths)} strength(s) and "
-            f"{len(report.weaknesses)} point(s) to check."
-        ),
+        "handedness": handedness,
+        "summary": (f"{word.capitalize()} review: {len(report.strengths)} strength(s) and "
+                    f"{len(report.weaknesses)} point(s) to check."),
         "overall_score": report.overall_score,
         "scores": report.scores,
         "observations": observe(features) + report.observations,

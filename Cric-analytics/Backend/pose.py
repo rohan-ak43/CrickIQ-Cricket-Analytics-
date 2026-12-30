@@ -72,7 +72,7 @@ def _get_landmarker():
                 mp_vision.PoseLandmarkerOptions(
                     base_options=mp_python.BaseOptions(model_asset_path=str(MODEL_PATH)),
                     running_mode=mp_vision.RunningMode.IMAGE,
-                    num_poses=1,
+                    num_poses=5,
                     min_pose_detection_confidence=0.4,
                     min_pose_presence_confidence=0.4,
                 )
@@ -96,6 +96,15 @@ def close_landmarker() -> None:
                 _landmarker = None
 
 
+def choose_player(poses) -> int:
+    """Index of the main player: large and near the centre."""
+    def score(lms):
+        xs, ys = [p.x for p in lms], [p.y for p in lms]
+        off = math.dist(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2), (.5, .5))
+        return (max(xs) - min(xs)) * (max(ys) - min(ys)) / (1 + 2 * off)
+    return max(range(len(poses)), key=lambda i: score(poses[i]))
+
+
 def extract_pose(img_bgr: np.ndarray) -> dict:
     h, w = img_bgr.shape[:2]
     rgb = np.ascontiguousarray(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB))
@@ -103,8 +112,9 @@ def extract_pose(img_bgr: np.ndarray) -> dict:
         result = _get_landmarker().detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
     if not result.pose_landmarks:
         raise PoseNotDetected("No person was detected. Use a clear photo of one player.")
-    world = result.pose_world_landmarks[0] if result.pose_world_landmarks else None
-    return build_features(result.pose_landmarks[0], world, w, h)
+    i = choose_player(result.pose_landmarks)
+    world = result.pose_world_landmarks[i] if result.pose_world_landmarks else None
+    return build_features(result.pose_landmarks[i], world, w, h)
 
 
 def build_features(lms, world, w: int, h: int) -> dict:
@@ -113,8 +123,7 @@ def build_features(lms, world, w: int, h: int) -> dict:
     for name, i in LANDMARKS.items():
         lm = lms[i]
         visible = (lm.visibility or 0) >= MIN_VISIBILITY
-        in_frame = -0.02 <= lm.x <= 1.02 and -0.02 <= lm.y <= 1.02
-        if visible and in_frame:
+        if visible and -0.02 <= lm.x <= 1.02 and -0.02 <= lm.y <= 1.02:
             pts[name] = (int(round(lm.x * w)), int(round(lm.y * h)))
 
     core = ("left_shoulder", "right_shoulder", "left_hip", "right_hip")
@@ -127,9 +136,6 @@ def build_features(lms, world, w: int, h: int) -> dict:
     def mid(a, b):
         return ((pts[a][0] + pts[b][0]) / 2, (pts[a][1] + pts[b][1]) / 2)
 
-    def dist(a, b):
-        return math.dist(pts[a], pts[b])
-
     def rounded(v, n=1):
         return None if v is None else round(v, n)
 
@@ -138,17 +144,18 @@ def build_features(lms, world, w: int, h: int) -> dict:
     if torso < 20:
         raise PoseNotDetected("The player is too small or folded to measure. Use a closer photo.")
 
+    xyz = (
+        {n: (world[i].x, world[i].y, world[i].z) for n, i in LANDMARKS.items()}
+        if world else None
+    )
+    src = xyz or pts  # 3D when available; visibility is still gated by pts
     angles = {
-        name: rounded(joint_angle(pts[a], pts[b], pts[c])) if have(a, b, c) else None
+        name: rounded(joint_angle(src[a], src[b], src[c])) if have(a, b, c) else None
         for name, (a, b, c) in ANGLE_JOINTS.items()
     }
 
     # Lines much shorter than the torso are mostly landmark noise.
     min_line = 0.2 * torso
-    xyz = (
-        {n: (world[i].x, world[i].y, world[i].z) for n, i in LANDMARKS.items()}
-        if world else None
-    )
     shoulder_yaw = hip_yaw = rotation = None
     if xyz:
         shoulder_yaw = yaw_from_camera_plane(xyz["left_shoulder"], xyz["right_shoulder"])
@@ -163,25 +170,21 @@ def build_features(lms, world, w: int, h: int) -> dict:
     ratio = None
     if stance_w is not None and shoulder_w >= 0.35 * torso:  # not meaningful side-on
         ratio = stance_w / shoulder_w
-
     wrists = [pts[n][1] for n in ("left_wrist", "right_wrist") if n in pts]
+    head = (pts["nose"][0] - hip_mid[0]) / torso if "nose" in pts else None
 
     metrics = {
-        "shoulder_width_px": shoulder_w,
-        "stance_width_px": stance_w,
+        "shoulder_width_torso_ratio": rounded(shoulder_w / torso, 3),
+        "stance_width_torso_ratio": None if stance_w is None else round(stance_w / torso, 3),
         "stance_to_shoulder_ratio": rounded(ratio, 3),
-        "head_offset_from_center_px": rounded(pts["nose"][0] - hip_mid[0]) if "nose" in pts else None,
-        "head_offset_torso_ratio": rounded((pts["nose"][0] - hip_mid[0]) / torso, 3) if "nose" in pts else None,
-        "wrist_height_normalized": rounded(1 - min(wrists) / h, 3) if wrists else None,
+        "head_offset_torso_ratio": rounded(head, 3),
+        "wrist_height_torso_ratio": rounded((hip_mid[1] - min(wrists)) / torso, 3) if wrists else None,
         "shoulder_alignment_angle_deg": rounded(
-            line_tilt(pts["left_shoulder"], pts["right_shoulder"], min_line)
-        ),
+            line_tilt(pts["left_shoulder"], pts["right_shoulder"], min_line)),
         "hip_alignment_angle_deg": rounded(
-            line_tilt(pts["left_hip"], pts["right_hip"], min_line)
-        ),
+            line_tilt(pts["left_hip"], pts["right_hip"], min_line)),
         "torso_lean_deg": rounded(math.degrees(math.atan2(
-            shoulder_mid[0] - hip_mid[0], hip_mid[1] - shoulder_mid[1]
-        ))),
+            shoulder_mid[0] - hip_mid[0], hip_mid[1] - shoulder_mid[1]))),
         "shoulder_yaw_estimate_deg": rounded(shoulder_yaw),
         "hip_yaw_estimate_deg": rounded(hip_yaw),
         "torso_rotation_estimate_deg": rounded(rotation),
@@ -191,9 +194,10 @@ def build_features(lms, world, w: int, h: int) -> dict:
         "joint_angles_deg": angles,
         "body_metrics": metrics,
         "keypoints_px": pts,
+        "unavailable": [k for k, v in {**angles, **metrics}.items() if v is None],
         "torso_length_px": torso,
         "wrist_separation_torso": (
-            dist("left_wrist", "right_wrist") / torso
+            math.dist(pts["left_wrist"], pts["right_wrist"]) / torso
             if have("left_wrist", "right_wrist") else None
         ),
     }

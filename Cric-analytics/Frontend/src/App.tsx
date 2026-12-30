@@ -1013,6 +1013,7 @@ function ResultPanel({ result }: { result: ApiResult }) {
 // source of truth that prevents mode bleed across sessions.
 type Session = {
     playerType: "batsman" | "bowler";
+    handedness: "right" | "left";
     loading: boolean;
     result: ApiResult | null;
     error: string | null;
@@ -1021,6 +1022,7 @@ type Session = {
 
 const FRESH_SESSION: Session = {
     playerType: "batsman", // always reset to the neutral default
+    handedness: "right",
     loading: false,
     result: null,
     error: null,
@@ -1036,6 +1038,8 @@ function AnalysisApp({ onBack }: { onBack: () => void }) {
     useEffect(() => {
         playerTypeRef.current = session.playerType;
     }, [session.playerType]);
+    const handRef = useRef(session.handedness);
+    handRef.current = session.handedness;
 
     const handleFile = useCallback(async (file: File) => {
         // Read from ref — guaranteed to reflect the latest selection even if
@@ -1051,6 +1055,7 @@ function AnalysisApp({ onBack }: { onBack: () => void }) {
         const fd = new FormData();
         fd.append("file", file);
         fd.append("player_type", currentPlayerType);
+        fd.append("handedness", handRef.current);
         try {
             const res = await fetch(`${API_URL}/analyze`, { method: "POST", body: fd });
             const data = await res.json();
@@ -1122,6 +1127,19 @@ function AnalysisApp({ onBack }: { onBack: () => void }) {
                                 </button>
                             ))}
                         </div>
+                    </div>
+                )}
+
+                {!session.result && (
+                    <div style={{ marginBottom: 24, display: "flex", gap: 8, alignItems: "center" }}>
+                        <span style={{ fontSize: 11, color: "rgba(255,255,255,.35)" }}>HANDEDNESS</span>
+                        {(["right", "left"] as const).map(h => (
+                            <Btn key={h} variant={session.handedness === h ? "solid" : "outline"}
+                                onClick={() => setSession(s => ({ ...s, handedness: h }))}
+                                style={{ padding: "6px 16px", fontSize: 12 }}>
+                                {h === "right" ? "Right" : "Left"}
+                            </Btn>
+                        ))}
                     </div>
                 )}
 
