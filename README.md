@@ -137,9 +137,13 @@ Cric-analytics/
 │   │   ├── conftest.py
 │   │   ├── test_analysis.py
 │   │   ├── test_angles.py
+│   │   ├── test_biomechanics.py
 │   │   ├── test_image_validation.py
 │   │   └── test_pose_detection.py
 │   ├── analysis_engine.py
+│   ├── debug_app.py
+│   ├── debug_detect.py
+│   ├── debug_pose.py
 │   ├── geometry.py
 │   ├── images.py
 │   ├── main.py
@@ -148,17 +152,38 @@ Cric-analytics/
 │   ├── requirements-dev.txt
 │   └── requirements.txt
 │
-└── Frontend/
-    ├── dist/
-    ├── node_modules/
-    ├── src/
-    │   ├── App.tsx
-    │   └── main.tsx
-    ├── .gitignore
-    ├── index.html
-    ├── package-lock.json
-    ├── package.json
-    └── vite.config.js
+├── Frontend/
+│   ├── dist/
+│   ├── node_modules/
+│   ├── src/
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   ├── .gitignore
+│   ├── index.html
+│   ├── package-lock.json
+│   ├── package.json
+│   └── vite.config.js
+│
+└── ML/
+    ├── Data/
+    ├── audit/
+    ├── previews/
+    ├── Readme.md
+    ├── bowler_dataset.npz
+    ├── build_bowler_dataset.py
+    ├── build_dataset.py
+    ├── check_clips.py
+    ├── check_windows.py
+    ├── exclude.py
+    ├── exclude.txt
+    ├── group_mirrors.py
+    ├── manifest.csv
+    ├── preview.py
+    ├── reset_keep.py
+    ├── show_group.py
+    ├── sort_clips.py
+    ├── track_test.py
+    └── yolo11n-pose.pt
 ```
 
 ---
