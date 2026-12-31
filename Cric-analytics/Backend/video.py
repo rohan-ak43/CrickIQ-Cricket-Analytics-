@@ -8,6 +8,7 @@ import cv2
 from fastapi import APIRouter, File, Form, UploadFile
 from fastapi.responses import JSONResponse
 
+import bowler
 import pose
 
 router = APIRouter()
@@ -126,6 +127,8 @@ def analyze_video(file: UploadFile = File(...), player_type: str = Form("batsman
                 return error(400, "INVALID_VIDEO", "The video could not be read.")
             if total / fps > MAX_SECONDS:
                 return error(413, "VIDEO_TOO_LONG", f"Clips must be {MAX_SECONDS} s or shorter.")
+            if selected == "bowler":
+                return bowler.analyze(cap, fps, total)
             frames = track(cap, fps, max(1, math.ceil(total / MAX_FRAMES)))
         finally:
             cap.release()
