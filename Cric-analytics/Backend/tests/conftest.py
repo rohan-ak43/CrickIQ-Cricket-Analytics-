@@ -69,4 +69,6 @@ def client():
 def fake_pose(monkeypatch):
     def use(points):
         monkeypatch.setattr(pose, "_landmarker", FakeLandmarker(points))
+        # The fake ignores the image, so a second pass on a crop is meaningless.
+        monkeypatch.setattr(pose, "_refine", lambda img, lms, world: (lms, world))
     return use
