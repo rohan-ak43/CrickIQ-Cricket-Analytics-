@@ -129,7 +129,33 @@ def extract_pose(img_bgr: np.ndarray) -> dict:
         raise PoseNotDetected("No person was detected. Use a clear photo of one player.")
     i = choose_player(poses)
     world = result.pose_world_landmarks[i] if result.pose_world_landmarks else None
-    return build_features(poses[i], world, w, h)
+    lms, world = _refine(img_bgr, poses[i], world)
+    return build_features(lms, world, w, h)
+
+
+def _refine(img_bgr, lms, world):
+    """Detect again on a fixed-size square around the player, so that
+    framing and photo resolution matter less."""
+    h, w = img_bgr.shape[:2]
+    seen = [p for p in lms if (p.visibility or 0) >= MIN_VISIBILITY]
+    if len(seen) < 4:
+        return lms, world
+    xs, ys = [p.x * w for p in seen], [p.y * h for p in seen]
+    side = int(1.4 * max(max(xs) - min(xs), max(ys) - min(ys)))
+    if side < 40:
+        return lms, world
+    x0 = int((min(xs) + max(xs)) / 2 - side / 2)
+    y0 = int((min(ys) + max(ys)) / 2 - side / 2)
+    pad = side
+    big = cv2.copyMakeBorder(img_bgr, pad, pad, pad, pad, cv2.BORDER_CONSTANT)
+    crop = big[y0 + pad:y0 + pad + side, x0 + pad:x0 + pad + side]
+    again = _detect(cv2.resize(crop, (640, 640), interpolation=cv2.INTER_AREA))
+    if not again.pose_landmarks:
+        return lms, world
+    j = choose_player(again.pose_landmarks)
+    mapped = [SimpleNamespace(x=(p.x * side + x0) / w, y=(p.y * side + y0) / h,
+                              visibility=p.visibility) for p in again.pose_landmarks[j]]
+    return mapped, again.pose_world_landmarks[j] if again.pose_world_landmarks else world
 
 
 def build_features(lms, world, w: int, h: int) -> dict:
