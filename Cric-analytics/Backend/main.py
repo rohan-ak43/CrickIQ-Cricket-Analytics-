@@ -15,6 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import analysis_engine
 import pose
+import video
 from images import MAX_BYTES, ImageError, decode_image
 
 logging.basicConfig(level=logging.INFO)
@@ -65,6 +66,9 @@ def _bad_request(_: Request, exc: RequestValidationError):
 @app.exception_handler(StarletteHTTPException)
 def _http_error(_: Request, exc: StarletteHTTPException):
     return error(exc.status_code, "REQUEST_ERROR", str(exc.detail))
+
+
+app.include_router(video.router)
 
 
 @app.get("/health")
