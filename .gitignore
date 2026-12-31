@@ -12,3 +12,5 @@ Cric-analytics/ML/*.npz
 Cric-analytics/ML/previews/
 Cric-analytics/ML/audit/
 Cric-analytics/ML/*.pt
+
+Cric-analytics/Backend/audit
