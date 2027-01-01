@@ -10,7 +10,6 @@ Most technique-analysis tools either stop at raw pose data with no interpretatio
 
 - [Overview](#overview)
 - [How It Works](#how-it-works)
-- [CrickLM](#cricklm)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
 - [System Architecture](#system-architecture)
