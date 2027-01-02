@@ -1205,8 +1205,14 @@ function AnalysisApp({ onBack }: { onBack: () => void }) {
                                 <div style={{ marginTop: 12 }}>
                                     {session.video ? (
                                         <>
-                                            <video src={session.preview} controls style={{ width: "100%", maxHeight: 260, borderRadius: 12 }}
-                                                onError={() => setSession(s => ({ ...s, error: "This browser cannot preview the video. It may be damaged, or an AVI, which can still be analysed." }))} />
+                                            {ext(session.video) == "avi" ? (
+                                                <p style={{ fontSize: 12, color: "rgba(255,255,255,.5)" }}>
+                                                    AVI files can not be previewed in the browser, but they can be analysed.
+                                                </p>
+                                            ) : (
+                                                <video src={session.preview} controls
+                                                    style={{ width: "100%", maxHeight: 260, borderRadius: 12 }} />
+                                            )}
                                             <p style={{ fontSize: 12, margin: "8px 0" }}>
                                                 {session.video.name} · {(session.video.size / 1048576).toFixed(1)} MB
                                             </p>
