@@ -3,6 +3,7 @@ import base64
 
 import cv2
 import numpy as np
+import report
 from fastapi.responses import JSONResponse
 
 from geometry import joint_angle
@@ -62,7 +63,7 @@ def find_bowler(players, height):
     return None if best is None else best[1:]
 
 
-def analyze(cap, fps, total):
+def analyze(cap, fps, total, hand="right"):
     try:
         model = load_model()
     except Exception:
@@ -90,7 +91,7 @@ def analyze(cap, fps, total):
         if c >= 0.5:
             cv2.circle(picture, (int(x), int(y)), 5, (92, 255, 74), -1)
     buf = cv2.imencode(".jpg", picture)[1]
-    return {
+    result = {
         "success": True,
         "event": "estimated_release",
         "key_frame": {"frame": release, "time_s": round(release / fps, 3),
@@ -102,3 +103,7 @@ def analyze(cap, fps, total):
         "frames_with_pose": len(seq),
         "note": "Estimated from 2D body movement only. The ball is not detected.",
     }
+    features = report.from_yolo(seq[release], angles(seq[release]))
+    result.update(report.build([features], features, "bowler", hand,
+                               result["key_frame"]["image"]))
+    return result

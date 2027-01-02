@@ -3,6 +3,7 @@ import base64
 import math
 import os
 import tempfile
+import report
 
 import cv2
 from fastapi import APIRouter, File, Form, UploadFile
@@ -128,7 +129,7 @@ def analyze_video(file: UploadFile = File(...), player_type: str = Form("batsman
             if total / fps > MAX_SECONDS:
                 return error(413, "VIDEO_TOO_LONG", f"Clips must be {MAX_SECONDS} s or shorter.")
             if selected == "bowler":
-                return bowler.analyze(cap, fps, total)
+                return bowler.analyze(cap, fps, total, hand)
             frames = track(cap, fps, max(1, math.ceil(total / MAX_FRAMES)))
         finally:
             cap.release()
@@ -145,7 +146,7 @@ def analyze_video(file: UploadFile = File(...), player_type: str = Form("batsman
         key_out = {"frame": key["frame"], "time_s": key["time_s"],
                    "joint_angles": key["features"]["joint_angles_deg"],
                    "image": "data:image/jpeg;base64," + base64.b64encode(buf).decode()}
-    return {
+    result = {
         "success": True,
         "event": "estimated_release" if selected == "bowler" else "estimated_impact",
         "key_frame": key_out,
@@ -155,3 +156,9 @@ def analyze_video(file: UploadFile = File(...), player_type: str = Form("batsman
         "frames_with_pose": len(frames),
         "note": "Estimated from body movement only. The ball and bat are not detected.",
     }
+    shown = key or frames[len(frames) // 2]
+    ok, shot = cv2.imencode(".jpg", pose.draw_skeleton(shown["image"], shown["features"]))
+    image = "data:image/jpeg;base64," + base64.b64encode(shot).decode()
+    result.update(report.build([f["features"] for f in frames], shown["features"],
+                               selected, hand, image))
+    return result
