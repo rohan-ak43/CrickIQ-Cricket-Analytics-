@@ -598,13 +598,27 @@ function ScoreRing({ value, size = 64, label }: { value: number; size?: number; 
     );
 }
 
+const VIDEO_EXT = ["mp4", "mov", "avi"];
+const ext = (f: File) => f.name.split(".").pop()!.toLowerCase();
+const isVideo = (f: File) => VIDEO_EXT.includes(ext(f));
+
+function checkFile(f: File): string | null {
+    const video = isVideo(f);
+    if (!video && !["jpg", "jpeg", "png", "webp"].includes(ext(f))) return "Use JPG, PNG, WEBP, MP4, MOV or AVI.";
+    if (f.type && !f.type.startsWith(video ? "video/" : "image/")) return "The file type does not match its name.";
+    if (f.size === 0) return "This file is empty.";
+    if (f.size > (video ? 50 : 15) * 1024 * 1024) return `Maximum size is ${video ? 50 : 15} MB.`;
+    return null;
+}
+
 function UploadZone({ onFile, loading }: { onFile: (f: File) => void; loading: boolean }) {
     const [drag, setDrag] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const handleDrop = useCallback((e: React.DragEvent) => {
         e.preventDefault(); setDrag(false);
+        if (loading) return;
         const f = e.dataTransfer.files[0]; if (f) onFile(f);
-    }, [onFile]);
+    }, [onFile, loading]);
     return (
         <div onDragOver={e => { e.preventDefault(); setDrag(true); }}
             onDragLeave={() => setDrag(false)}
@@ -617,8 +631,8 @@ function UploadZone({ onFile, loading }: { onFile: (f: File) => void; loading: b
                 background: drag ? G2 : G3, transition: "all .25s ease",
                 boxShadow: drag ? `0 0 32px rgba(255,255,255,.08)` : "none"
             }}>
-            <input ref={inputRef} type="file" accept="image/*" style={{ display: "none" }}
-                onChange={e => { const f = e.target.files?.[0]; if (f) onFile(f); }} />
+            <input ref={inputRef} type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.avi" style={{ display: "none" }}
+                onChange={e => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
             {loading ? (
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
                     <svg className="spin" width="36" height="36" viewBox="0 0 36 36">
@@ -627,7 +641,7 @@ function UploadZone({ onFile, loading }: { onFile: (f: File) => void; loading: b
                             strokeDasharray="88" strokeDashoffset="66" strokeLinecap="round" />
                     </svg>
                     <p style={{ color: G, fontSize: 14, fontWeight: 500 }}>Analyzing pose…</p>
-                    <p style={{ color: "rgba(255,255,255,.38)", fontSize: 12 }}>MediaPipe pose extraction + local transformer</p>
+                    <p style={{ color: "rgba(255,255,255,.38)", fontSize: 12 }}>MediaPipe or YOLO pose analysis. Videos take longer.</p>
                 </div>
             ) : (
                 <>
@@ -635,8 +649,8 @@ function UploadZone({ onFile, loading }: { onFile: (f: File) => void; loading: b
                         <rect x="4" y="26" width="32" height="2" rx="1" fill="#fff" />
                         <path d="M20 6 L20 22 M13 13 L20 6 L27 13" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
                     </svg>
-                    <p style={{ fontSize: 15, fontWeight: 500, marginBottom: 8 }}>Drop image here or click to upload</p>
-                    <p style={{ fontSize: 12, color: "rgba(255,255,255,.38)", marginBottom: 20 }}>JPG · PNG · WEBP · max 15 MB</p>
+                    <p style={{ fontSize: 15, fontWeight: 500, marginBottom: 8 }}>Drop an image or video here, or click to upload</p>
+                    <p style={{ fontSize: 12, color: "rgba(255,255,255,.38)", marginBottom: 20 }}>JPG · PNG · WEBP (15 MB) · MP4 · MOV · AVI (50 MB, 20 s)</p>
                     <Pill>Batting & bowling stance analysis</Pill>
                 </>
             )}
@@ -700,7 +714,7 @@ function PlayerMismatchCard({
                     <div style={{
                         fontSize: 10, color: "rgba(255,255,255,.3)",
                         letterSpacing: 1.5, padding: "14px 20px 0"
-                    }}>MEDIAPIPE SKELETON OVERLAY</div>
+                    }}>POSE OVERLAY</div>
                     <img src={annotatedImage} alt="Annotated"
                         style={{
                             width: "100%", display: "block", borderRadius: "0 0 14px 14px",
@@ -1018,12 +1032,14 @@ type Session = {
     result: ApiResult | null;
     error: string | null;
     preview: string | null;
+    video: File | null;
 };
 
 const FRESH_SESSION: Session = {
     playerType: "batsman", // always reset to the neutral default
     handedness: "right",
     loading: false,
+    video: null,
     result: null,
     error: null,
     preview: null,
@@ -1057,9 +1073,12 @@ function AnalysisApp({ onBack }: { onBack: () => void }) {
         fd.append("player_type", currentPlayerType);
         fd.append("handedness", handRef.current);
         try {
-            const res = await fetch(`${API_URL}/analyze`, { method: "POST", body: fd });
+            const started = performance.now();
+            const path = isVideo(file) ? "/analyze/video" : "/analyze";
+            const res = await fetch(`${API_URL}${path}`, { method: "POST", body: fd });
             const data = await res.json();
             if (!res.ok) throw new Error(data.detail || "Analysis failed");
+            data.elapsed_seconds ??= Math.round((performance.now() - started) / 100) / 10;
             setSession(s => ({ ...s, result: data, loading: false }));
         } catch (e: unknown) {
             setSession(s => ({
@@ -1073,6 +1092,13 @@ function AnalysisApp({ onBack }: { onBack: () => void }) {
     // Atomically wipes every piece of session state, including playerType.
     // This is the only correct way to implement "New Analysis".
     const startNewAnalysis = () => setSession(FRESH_SESSION);
+    const pickFile = (file: File) => {
+        const problem = checkFile(file);
+        if (problem) setSession(s => ({ ...s, error: problem, video: null, preview: null }));
+        else if (isVideo(file)) setSession(s => ({ ...s, error: null, video: file, preview: URL.createObjectURL(file) }));
+        else { setSession(s => ({ ...s, video: null })); handleFile(file); }
+    };
+    useEffect(() => () => { if (session.preview) URL.revokeObjectURL(session.preview); }, [session.preview]);
 
     return (
         <div style={{ minHeight: "100vh", background: BG }}>
@@ -1174,20 +1200,23 @@ function AnalysisApp({ onBack }: { onBack: () => void }) {
                 {!session.result ? (
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, alignItems: "start" }}>
                         <div>
-                            <UploadZone onFile={handleFile} loading={session.loading} />
+                            <UploadZone onFile={pickFile} loading={session.loading} />
                             {session.preview && !session.loading && (
-                                <div style={{ marginTop: 12, position: "relative" }}>
-                                    <img src={session.preview} alt="preview"
-                                        style={{
-                                            width: "100%", borderRadius: 12, maxHeight: 260,
-                                            objectFit: "contain", background: "#0c0c0c"
-                                        }} />
-                                    <button onClick={startNewAnalysis}
-                                        style={{
-                                            position: "absolute", top: 8, right: 8,
-                                            background: "rgba(0,0,0,.7)", border: "none", color: "#fff",
-                                            borderRadius: 6, padding: "3px 8px", cursor: "pointer", fontSize: 12
-                                        }}>✕</button>
+                                <div style={{ marginTop: 12 }}>
+                                    {session.video ? (
+                                        <>
+                                            <video src={session.preview} controls style={{ width: "100%", maxHeight: 260, borderRadius: 12 }}
+                                                onError={() => setSession(s => ({ ...s, error: "This browser cannot preview the video. It may be damaged, or an AVI, which can still be analysed." }))} />
+                                            <p style={{ fontSize: 12, margin: "8px 0" }}>
+                                                {session.video.name} · {(session.video.size / 1048576).toFixed(1)} MB
+                                            </p>
+                                            <Btn onClick={() => handleFile(session.video!)}>Analyze video</Btn>
+                                        </>
+                                    ) : (
+                                        <img src={session.preview} alt="preview"
+                                            style={{ width: "100%", borderRadius: 12, maxHeight: 260, objectFit: "contain", background: "#0c0c0c" }} />
+                                    )}
+                                    <Btn variant="outline" onClick={startNewAnalysis} style={{ marginLeft: 8 }}>Remove</Btn>
                                 </div>
                             )}
                         </div>
