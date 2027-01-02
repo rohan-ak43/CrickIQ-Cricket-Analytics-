@@ -70,6 +70,9 @@ def test_model_missing_or_broken(client, monkeypatch, tmp_path, contents):
         path.write_bytes(contents)
     monkeypatch.setattr(pose, "MODEL_PATH", path)
     monkeypatch.setattr(pose, "_landmarker", None)
+    def broken(_options):
+        raise RuntimeError("bad model")
+    monkeypatch.setattr(pose.mp_vision.PoseLandmarker, "create_from_options", broken)
     r = post(client)
     assert r.status_code == 503 and r.json()["error"] == "POSE_MODEL_UNAVAILABLE"
 
