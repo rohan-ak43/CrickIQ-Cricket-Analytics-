@@ -27,6 +27,7 @@ interface Analysis {
     mismatch_warning?: string | null;
 }
 interface ApiResult {
+    bowling_type?: { label: string; confidence: number } | null;
     success: boolean; elapsed_seconds: number;
     annotated_image: string;
     features: { joint_angles: Record<string, number | null>; body_metrics: Record<string, number | null> };
@@ -799,6 +800,12 @@ function ResultPanel({ result }: { result: ApiResult }) {
                         ))}
                     </div>
                 </div>
+                {result.bowling_type && (
+                    <p style={{ fontSize: 13, marginTop: 16 }}>
+                        Model prediction: <strong>{result.bowling_type.label}</strong> bowling
+                        ({Math.round(result.bowling_type.confidence * 100)}% model confidence)
+                    </p>
+                )}
                 {analysis.summary && (
                     <p style={{
                         fontSize: 13, color: "rgba(255,255,255,.5)", lineHeight: 1.7,
