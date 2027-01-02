@@ -15,5 +15,6 @@ Cric-analytics/ML/audit/
 Cric-analytics/ML/*.pt
 
 Cric-analytics/Backend/audit
+Cric-analytics/Backend/audit_video
 
 CRICKIQ_PROJECT_AUDIT.md
