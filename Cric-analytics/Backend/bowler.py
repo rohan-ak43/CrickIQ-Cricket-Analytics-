@@ -4,6 +4,8 @@ import base64
 import cv2
 import numpy as np
 import report
+import logging
+from pathlib import Path
 from fastapi.responses import JSONResponse
 
 from geometry import joint_angle
@@ -11,6 +13,7 @@ from geometry import joint_angle
 MAX_FRAMES = 150
 MIN_SEEN = 8      # frames the bowler must be tracked in
 MIN_RAISE = 0.6   # wrist above shoulders, in torso lengths
+WEIGHTS = Path(__file__).parent / "models" / "yolo11n-pose.pt"
 
 # COCO point numbers used by YOLO
 JOINTS = {"left_elbow": (5, 7, 9), "right_elbow": (6, 8, 10),
@@ -26,7 +29,7 @@ def error(status, code, message):
 
 def load_model():
     from ultralytics import YOLO   # new each request, so player IDs start fresh
-    return YOLO("yolo11n-pose.pt")
+    return YOLO(str(WEIGHTS))
 
 
 def angles(kp):
@@ -67,6 +70,7 @@ def analyze(cap, fps, total, hand="right"):
     try:
         model = load_model()
     except Exception:
+        logging.getLogger("crickiq").exception("YOLO model failed to load")
         return error(503, "POSE_MODEL_UNAVAILABLE", "Bowling analysis is unavailable.")
     players, images, height = {}, [], 0
     while len(images) < MAX_FRAMES:
