@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 import report
 import logging
+import classifier
 from pathlib import Path
 from fastapi.responses import JSONResponse
 
@@ -110,4 +111,5 @@ def analyze(cap, fps, total, hand="right"):
     features = report.from_yolo(seq[release], angles(seq[release]))
     result.update(report.build([features], features, "bowler", hand,
                                result["key_frame"]["image"]))
+    result["bowling_type"] = classifier.predict(seq, release)
     return result
