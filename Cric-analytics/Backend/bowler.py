@@ -6,6 +6,7 @@ import numpy as np
 import report
 import logging
 import classifier
+import math
 from pathlib import Path
 from fastapi.responses import JSONResponse
 
@@ -74,10 +75,15 @@ def analyze(cap, fps, total, hand="right"):
         logging.getLogger("crickiq").exception("YOLO model failed to load")
         return error(503, "POSE_MODEL_UNAVAILABLE", "Bowling analysis is unavailable.")
     players, images, height = {}, [], 0
-    while len(images) < MAX_FRAMES:
+    stride = max(1, math.ceil(total / MAX_FRAMES))
+    index = -1
+    while True:
         ok, frame = cap.read()
         if not ok:
             break
+        index += 1
+        if index % stride:
+            continue
         height = frame.shape[0]
         r = model.track(frame, persist=True, imgsz=1280, conf=0.2, verbose=False)[0]
         if r.boxes.id is not None:
@@ -99,10 +105,10 @@ def analyze(cap, fps, total, hand="right"):
     result = {
         "success": True,
         "event": "estimated_release",
-        "key_frame": {"frame": release, "time_s": round(release / fps, 3),
+        "key_frame": {"frame": release * stride, "time_s": round(release * stride / fps, 3),
                       "joint_angles": angles(seq[release]),
                       "image": "data:image/jpeg;base64," + base64.b64encode(buf).decode()},
-        "series": [{"frame": i, "time_s": round(i / fps, 3), "joint_angles": angles(seq[i])}
+        "series": [{"frame": i * stride, "time_s": round(i * stride / fps, 3), "joint_angles": angles(seq[i])}
                    for i in sorted(seq)],
         "frames_total": total,
         "frames_with_pose": len(seq),
